@@ -63,8 +63,10 @@ end
 
 local function on_player_created(event)
     local player = game.get_player(event.player_index)
-    storage_functions.add_player(player)
-    copy_gui.create(player)
+    storage_functions.ensure_data(event.player_index)
+    if player then
+        copy_gui.create(player)
+    end
 end
 
 local function on_research_changes(event)
@@ -133,8 +135,10 @@ local function on_entity_settings_pasted(event)
     local dest = event.destination
     local snapshot = storage.pasting_states[event.player_index]
     if not snapshot then return end
-    
-    local preset_data = storage.SI_Storage[event.player_index].presets[storage.SI_Storage[event.player_index].active_preset_index].settings
+
+    local player_data = storage_functions.ensure_data(event.player_index)
+    local active_preset = player_data.presets and player_data.presets[player_data.active_preset_index]
+    local preset_data = (active_preset and active_preset.settings) or storage_functions.get_default_copy_settings()
 
     if preset_data.si_direction then
         dest.direction = source.direction
@@ -831,8 +835,15 @@ end
 
 -- To check if the player placed an in world selector blueprint
 local function on_built_entity(event)
-    local entity = event.created_entity and event.created_entity or event.entity
+    local entity = event.created_entity or event.entity
+    if not (entity and entity.valid) then
+        return
+    end
     if entity.name ~= "entity-ghost" or (entity.ghost_name ~= "si-in-world-drop-entity" and entity.ghost_name ~= "si-in-world-pickup-entity") then
+        return
+    end
+    if event.player_index == nil then
+        entity.destroy()
         return
     end
 
@@ -893,18 +904,30 @@ end
 
 -- To check if the player destroyed an inserter to clear the in world selector
 local function on_entity_destroyed(event)
-    if not inserter_functions.is_inserter(event.entity) then
+    if not (event.entity and event.entity.valid and inserter_functions.is_inserter(event.entity)) then
         return
+    end
+
+    if storage.SI_Storage and storage.SI_Storage["inserter_connected_to_circuit_networks"] then
+        local circuit_key = event.entity.name .. serpent.line(event.entity.position)
+        storage.SI_Storage["inserter_connected_to_circuit_networks"][circuit_key] = nil
     end
     
     local target_pos = event.entity.position
+    if not storage.SI_Storage then
+        return
+    end
     for player_index, player_data in pairs(storage.SI_Storage) do
-        if player_data.is_selected and player_data.selected_inserter and player_data.selected_inserter.inserter and player_data.selected_inserter.inserter.valid then
+        if type(player_index) == "number" and type(player_data) == "table"
+            and player_data.selected_inserter
+            and player_data.selected_inserter.inserter
+            and player_data.selected_inserter.inserter.valid then
             if math2d.position.equal(player_data.selected_inserter.inserter.position, target_pos) then
                 local player = game.get_player(player_index)
                 if player then
                     player_functions.safely_change_cursor(player)
                 end
+                world_editor.clear_positions(player_index)
                 player_data.selected_inserter.inserter = nil
                 player_data.is_selected = false
             end
@@ -933,7 +956,7 @@ local function on_in_world_editor(event)
     storage_functions.ensure_data(event.player_index)
     if player == nil then return end
 
-    if player.cursor_stack.is_blueprint then
+    if player.cursor_stack and player.cursor_stack.valid_for_read and player.cursor_stack.is_blueprint then
         local changing = string.find(player.cursor_stack.name, "d", 13) == 13 and "drop" or "pickup"
         if changing == update then
             player_functions.safely_change_cursor(player)
@@ -956,7 +979,7 @@ end
 -- To check if the player destroyes out blueprint
 local function on_player_cursor_stack_changed(event)
     local player = game.get_player(event.player_index)
-    if player ~= nil and player.cursor_stack.is_blueprint then
+    if player ~= nil and player.cursor_stack and player.cursor_stack.valid_for_read and player.cursor_stack.is_blueprint then
         if player.cursor_stack.name == "si-in-world-drop-changer" or player.cursor_stack.name == "si-in-world-pickup-changer" then
             return
         end
@@ -967,30 +990,23 @@ end
 
 
 local function on_circuit_network_changed(event)
-    if not storage.SI_Storage["enable_circuit_control"] then return end
+    if not (storage.SI_Storage and storage.SI_Storage["enable_circuit_control"]) then return end
+    local entity = event.entity
+    if not (entity and entity.valid and inserter_functions.is_inserter(entity)) then return end
 
-    --[[
-    storage.SI_Storage["inserter_connected_to_circuit_networks"] is a list of {
-        inserter_position = {x, y},
-        inserter_surface = "surface_id"
+    storage.SI_Storage["inserter_connected_to_circuit_networks"] = storage.SI_Storage["inserter_connected_to_circuit_networks"] or {}
+    local key = entity.name .. serpent.line(entity.position)
+
+    if event.yafla_removed then
+        storage.SI_Storage["inserter_connected_to_circuit_networks"][key] = nil
+        return
+    end
+
+    storage.SI_Storage["inserter_connected_to_circuit_networks"][key] = {
+        inserter_name = entity.name,
+        inserter_position = entity.position,
+        inserter_surface = entity.surface.index
     }
-    --]]
-
-    --get event.entity, check if it's inserter
-    --if it is check if it's present in storage.SI_Storage["inserter_connected_to_circuit_networks"]
-    --if it is not add it
-    table.insert(storage.SI_Storage["inserter_connected_to_circuit_networks"], {
-        inserter_position = event.inserter_position,
-        inserter_surface = event.inserter_surface
-    })
-
-
-    --TODO: a way to check if the entity was removed 
-    --if it was removed check it it's an inserter
-    --if it is check if it's present in storage.SI_Storage["inserter_connected_to_circuit_networks"]
-    --if it is remove it
-    storage.SI_Storage["inserter_connected_to_circuit_networks"][data["inserter_name"] .. serpent.line(data["inserter_position"])] = nil
-
 end
 
 -- ------------------------------

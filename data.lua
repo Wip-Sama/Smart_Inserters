@@ -2,7 +2,6 @@ require("prototypes.technology")
 require("prototypes.style")
 require("prototypes.signals")
 require("prototypes.sprites")
-require("prototypes.sprites")
 require("prototypes.inputs")
 local drop_file = settings.startup["si-high-contrast-sprites"].value and "drop_hc.png" or "drop.png"
 local pickup_file = settings.startup["si-high-contrast-sprites"].value and "pickup_hc.png" or "pickup.png"

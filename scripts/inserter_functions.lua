@@ -272,9 +272,9 @@ function inserter_functions.set_arm_positions(positions, inserter)
     end
 
     -- Fix stuff with rail and pickup --https://mods.factorio.com/mod/Smart_Inserters/discussion/656b192ef49ec2e9ceac7eac
+    -- Factorio 2.0/2.1 uses 16-way directions (east=4, south=8, west=12); +8 % 16 toggles orientation across 2/4/8/16-way inserters.
     local direction = inserter.direction
-    inserter.direction = (inserter.direction + 2) % 4
-    -- inserter.direction = (inserter.direction + 8) % 16
+    inserter.direction = (inserter.direction + 8) % 16
     inserter.direction = direction
 
     script.raise_event(events.on_inserter_arm_changed, {

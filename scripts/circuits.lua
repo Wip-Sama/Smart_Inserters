@@ -8,22 +8,7 @@ local circuits = {}
 --TODO: block player changes if a circuit network is connected to the inserter and the "enable_circuit_control" setting is enabled
 
 function circuits.on_gui_opened(event)
-    local player = game.get_player(event.player_index)
-    if event.gui_type == defines.gui_type.entity and event.entity and inserter_functions.is_inserter(event.entity) then
-        local circuit_connection = event.entity.get_signals(
-            defines.wire_connector_id.circuit_green,
-            defines.wire_connector_id.circuit_red
-        )
-        print("Circuit connection signals:")
-        if not circuit_connection then
-            print("No signals connected.")
-            return
-        end
-        for _, signal in pairs(circuit_connection) do
-            print("Name: " .. signal.signal.name .. ", count: " .. signal.count)
-        end
-    else
-    end
+    -- Circuit signal inspection intentionally silent unless debug logging is enabled.
 end
 
 local function update_arm_position_from_circuit(inserter)
@@ -74,19 +59,22 @@ local function update_arm_position_from_circuit(inserter)
 end
 
 local function update_inserters_from_circuit_network()
-    for _, data in pairs(storage.SI_Storage["inserter_connected_to_circuit_networks"]) do
-        local surface = game.get_surface(data["inserter_surface"])
-        if surface then
-            local inserter = surface.find_entity(data["inserter_name"], data["inserter_position"])
+    local tracked = storage.SI_Storage and storage.SI_Storage["inserter_connected_to_circuit_networks"]
+    if not tracked then return end
+
+    for key, entry in pairs(tracked) do
+        local surface = entry and entry.inserter_surface and game.get_surface(entry.inserter_surface) or nil
+        if surface and entry.inserter_name and entry.inserter_position then
+            local inserter = surface.find_entity(entry.inserter_name, entry.inserter_position)
             if inserter then
                 update_arm_position_from_circuit(inserter)
             else
                 --Inserter not found, remove from storage
-                storage.SI_Storage["inserter_connected_to_circuit_networks"][data["inserter_name"] .. serpent.line(data["inserter_position"])] = nil
+                tracked[key] = nil
             end
         else
-            --Surface not found, remove from storage
-            storage.SI_Storage["inserter_connected_to_circuit_networks"][data["inserter_name"] .. serpent.line(data["inserter_position"])] = nil
+            --Surface or entry invalid, remove from storage
+            tracked[key] = nil
         end
     end
 end

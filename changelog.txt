@@ -1,8 +1,15 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.1
-Date: xxxx
+Date: 22/11/2026
   Added:
     - Controllable inserter with circuit network
+  Bugfixes:
+    - Fixed on_circuit_network_changed crash caused by undefined global data and missing entity checks
+    - Fixed Lua string concatenation error (+ instead of ..) in selector_gui validation warning
+    - Guarded cursor_stack, built entity, and entity destruction checks for spectators and script-raised events
+    - Fixed on_entity_destroyed crash when iterating non-player entries in storage.SI_Storage
+    - Fixed on_player_created passing LuaPlayer instead of player_index to storage_functions.add_player (fixing on_entity_settings_pasted nil index crash)
+    - Updated inserter arm orientation toggle in set_arm_positions for Factorio 2.0/2.1 16-way directions (+8 % 16)
   Notes:
     - Check the world settings if the game is laggy
 ---------------------------------------------------------------------------------------------------

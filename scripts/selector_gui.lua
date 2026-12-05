@@ -9,6 +9,15 @@ local inserter_functions = require("scripts.inserter_functions")
 
 local gui = {}
 
+local function get_inserter_sprite(inserter)
+    local proto = inserter_functions.get_prototype(inserter)
+    local items = proto.items_to_place_this
+    if items and items[1] then
+        return "item/" .. items[1].name
+    end
+    return "entity/" .. proto.name
+end
+
 ---@param inserter LuaEntity
 ---@return table
 function gui.generate_slim_inserter_grid(inserter)
@@ -23,7 +32,7 @@ function gui.generate_slim_inserter_grid(inserter)
                 table.insert(table_position,
                     SPRITE {
                         name = "sprite_inserter",
-                        sprite = "item/" .. inserter_functions.get_prototype(inserter).items_to_place_this[1].name,
+                        sprite = get_inserter_sprite(inserter),
                         stretch_image_to_widget_size = true,
                         size = { 32, 32 },
                     }
@@ -154,7 +163,7 @@ function gui.generate_x_y_inserter_grid(inserter)
                             --left_margin = (width-1)*-33, -- use with camera
                             SPRITE {
                                 name = "sprite_inserter_"..tostring(x) .. "_" .. tostring(y),
-                                sprite = "item/" .. inserter_functions.get_prototype(inserter).items_to_place_this[1].name,
+                                sprite = get_inserter_sprite(inserter),
                                 size = 32+33*(math.min(width, height)-1),
                                 resize_to_sprite = false
                             }
@@ -472,7 +481,7 @@ local function change_position_validation(event)
     ---@type LuaGuiElement
     local sprite_button = event.element
     if sprite_button.type ~= "sprite-button" or not string.find(sprite_button.name, "_") then
-        game.print("[Smart Inserters] An event to change the inserter position was called by "+sprite_button.get_mod()+":"+sprite_button.name+" please report this to the mod author.")
+        game.print("[Smart Inserters] An event to change the inserter position was called by " .. tostring(sprite_button.get_mod()) .. ":" .. sprite_button.name .. " please report this to the mod author.")
         return false
     end
 
