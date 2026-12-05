@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.1
+Date: 2026-12-05
+  Added:
+    - Added VehicleWagon2 to the inserter blacklist
+  Bugfixes:
+    - Blacklist is now checked in the inserter GUI, settings paste handlers, and rotate/distance/offset hotkeys
+    - Blacklist check now inspects ghost_type and ghost_name so ghosts of blacklisted inserters are also skipped
+---------------------------------------------------------------------------------------------------
 Version: 2.1.0
 Date: 2026-07-08
   Added:
